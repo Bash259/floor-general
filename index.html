@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Floor General</title>
+<meta name="description" content="A daily point guard decision game. Read the defense, then pass, drive or shoot. Every option is graded from 0 to 100.">
+<meta property="og:title" content="Floor General">
+<meta property="og:description" content="A daily point guard decision game. Read the defense, then pass, drive or shoot.">
+<meta name="theme-color" content="#c8322b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23e8742a'/%3E%3Cpath d='M2 32h60M32 2v60M12 10c12 12 12 32 0 44M52 10c-12 12-12 32 0 44' stroke='%237a3510' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171d,#f2efe8);--mut:light-dark(#5a606e,#a5abb8);--pan:light-dark(#f2efe9,#1a1d24);--line:light-dark(#dcd7ce,#2b2f38);--red:#c8322b;--good:#18924d;--ok:#cf8d10;--bad:#c8322b;--wood:light-dark(#dfae72,#b8834b);--plank:light-dark(#d29f63,#a9773f);--paint:light-dark(#c8322b,#a8261f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;touch-action:manipulation}
+button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:600px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font:800 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--red)}
+.tabs{display:flex;background:var(--pan);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;padding:0 18px;min-height:40px;border-radius:999px;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hud{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:end;margin-bottom:8px}
+#call{font:700 22px/1.1 "Barlow Condensed",sans-serif;grid-column:1}
+#meta{color:var(--mut);font-size:14px;grid-column:1;grid-row:2}
+#score{grid-column:2;grid-row:1/3;text-align:right;font:800 34px/1 "Barlow Condensed",sans-serif}
+#score small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--mut)}
+.cw{position:relative;border-radius:14px;overflow:hidden;background:var(--wood);box-shadow:0 1px 0 var(--line)}
+svg#court{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#clock{position:absolute;left:0;top:0;height:6px;width:0;background:var(--red);transition:none}
+#cue{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(15,17,21,.82);color:#fff;font:700 15px/1 Barlow,sans-serif;padding:8px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0}
+#cue.on{opacity:1}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px;background:rgba(15,17,21,.74);color:#fff}
+.ov[hidden]{display:none}
+.ov h2{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.ov p{margin:0;max-width:34ch;color:#e6e2da}
+.ov .big{font:800 54px/1 "Barlow Condensed",sans-serif}
+.sq{font-size:22px;letter-spacing:2px;line-height:1.2}
+.btn{border:0;border-radius:12px;min-height:48px;padding:0 22px;font-weight:600;font-size:17px;cursor:pointer;background:var(--red);color:#fff}
+.btn.alt{background:var(--pan);color:var(--ink)}
+.ov .btn.alt{background:#fff;color:#15171d}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.acts button{min-height:56px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px;cursor:pointer}
+.acts button:disabled{opacity:.35;cursor:default}
+.hint{color:var(--mut);font-size:14px;text-align:center;margin:8px 0 0}
+.fb{margin-top:12px;background:var(--pan);border-radius:14px;padding:14px 16px 16px;border-left:6px solid var(--mut)}
+.fb[hidden]{display:none}
+.fb.b{border-color:var(--good)}.fb.g{border-color:#6aa82e}.fb.o{border-color:var(--ok)}.fb.p{border-color:#e0661b}.fb.x{border-color:var(--bad)}
+#verdict{font:800 26px/1.1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;gap:10px}
+.fb.b #verdict{color:var(--good)}.fb.g #verdict{color:#5e9a26}.fb.o #verdict{color:var(--ok)}.fb.p #verdict{color:#d75a12}.fb.x #verdict{color:var(--bad)}
+details summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.opts{list-style:none;margin:4px 0 0;padding:0}
+.opts li{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.opts li.me .ol{font-weight:700}
+.ol{font-size:15px}.os{text-align:right;font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%}
+.od{grid-column:1/-1;color:var(--mut);font-size:14px;line-height:1.35}
+#cov{font-weight:600;margin:4px 0 6px}
+#why p{margin:0 0 6px}
+#why .you{color:var(--mut)}
+.fb .btn{margin-top:6px;width:100%}
+.how{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+.how h2{font:800 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.how ol{padding-left:22px;margin:0 0 10px}
+.how li{margin-bottom:4px}
+.key{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+#copied{color:#fff;font-size:14px;min-height:20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Floor <span>General</span></h1>
+  <div class="tabs" role="group" aria-label="Mode">
+    <button id="tDaily" aria-pressed="true">Daily</button>
+    <button id="tPrac" aria-pressed="false">Practice</button>
+  </div>
+</header>
+
+<div class="hud">
+  <div id="call">Today's ten possessions</div>
+  <div id="meta">Read the defense, then make the play</div>
+  <div id="score">0<small>points</small></div>
+</div>
+
+<div class="cw" id="cw">
+  <svg id="court" viewBox="0 0 500 490" aria-label="Half court">
+    <defs>
+      <pattern id="planks" width="500" height="22" patternUnits="userSpaceOnUse">
+        <rect width="500" height="22" fill="var(--wood)"/>
+        <rect y="20.5" width="500" height="1.5" fill="var(--plank)"/>
+        <rect x="140" width="1.2" height="22" fill="var(--plank)" opacity=".6"/>
+      </pattern>
+      <pattern id="planks2" width="500" height="44" patternUnits="userSpaceOnUse">
+        <rect x="360" y="22" width="1.2" height="22" fill="var(--plank)" opacity=".6"/>
+      </pattern>
+      <radialGradient id="glow" cx="50%" cy="0%" r="90%">
+        <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="500" height="490" fill="url(#planks)"/>
+    <rect width="500" height="490" fill="url(#planks2)"/>
+    <rect width="500" height="490" fill="url(#glow)"/>
+    <g fill="none" stroke="#fff" stroke-width="3">
+      <rect x="170" y="0" width="160" height="190" fill="var(--paint)" fill-opacity=".9"/>
+      <path d="M190 190 A60 60 0 0 0 310 190"/>
+      <path d="M190 190 A60 60 0 0 1 310 190" stroke-dasharray="10 8"/>
+      <path d="M30 0 V141.5 A237.5 237.5 0 0 0 470 141.5 V0"/>
+      <path d="M210 52 A40 40 0 0 0 290 52"/>
+      <line x1="0" y1="470" x2="500" y2="470"/>
+      <path d="M190 470 A60 60 0 0 1 310 470"/>
+      <rect x="1.5" y="1.5" width="497" height="487" stroke-width="3"/>
+    </g>
+    <g stroke="#fff" stroke-width="3"><line x1="160" y1="70" x2="170" y2="70"/><line x1="330" y1="70" x2="340" y2="70"/><line x1="160" y1="110" x2="170" y2="110"/><line x1="330" y1="110" x2="340" y2="110"/><line x1="160" y1="140" x2="170" y2="140"/><line x1="330" y1="140" x2="340" y2="140"/></g>
+    <line x1="220" y1="38" x2="280" y2="38" stroke="#f4f4f4" stroke-width="4"/>
+    <circle cx="250" cy="52" r="9" fill="none" stroke="#ff7a1a" stroke-width="3.5"/>
+    <g id="marks"></g>
+    <g id="players"></g>
+    <g id="ballg"><circle id="ball" r="7.5" fill="#e8742a" stroke="#7a3510" stroke-width="1.5" cx="-50" cy="-50"/></g>
+    <g id="taps"></g>
+  </svg>
+  <div id="clock"></div>
+  <div id="cue">Read it</div>
+  <div class="ov" id="ov">
+    <h2 id="ovT">Run the point</h2>
+    <p id="ovP">Ten possessions. Watch the defense react, then pass, drive or shoot.</p>
+    <div class="big" id="ovBig" hidden></div>
+    <div class="sq" id="ovSq" hidden></div>
+    <div class="row">
+      <button class="btn" id="ovGo">Start</button>
+      <button class="btn alt" id="ovCopy" hidden>Copy result</button>
+      <button class="btn alt" id="ovPrac" hidden>Practice</button>
+    </div>
+    <div id="copied" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="acts">
+  <button id="bDrive" disabled>Drive</button>
+  <button id="bShoot" disabled>Shoot</button>
+</div>
+<p class="hint">Tap a teammate to pass to them.</p>
+
+<section class="fb" id="fb" hidden aria-live="polite">
+  <div id="verdict"><span id="vT"></span><span id="vP"></span></div>
+  <div id="cov"></div>
+  <div id="why"></div>
+  <button class="btn" id="next">Next possession</button>
+</section>
+
+<section class="how">
+  <h2>How to play</h2>
+  <ol>
+    <li>You are the point guard with the ball. Each possession starts with a play call, then the offense and defense move for about two seconds.</li>
+    <li>When the play stops moving you have four seconds to decide. Tap a teammate to pass, or press Drive or Shoot.</li>
+    <li>Every option is scored from 0 to 100 on how good it is: how much space the receiver has, whether a defender is in the passing lane, how clear the lane is and how good the shot is. The best read gets 100. A quick decision adds up to half again on top, so the most you can get is 150.</li>
+    <li>The daily game is the same ten possessions for everyone that day. Practice never ends and counts your streak of good reads (65 or better).</li>
+  </ol>
+  <div class="key"><span><i style="background:#fff;border:2px solid var(--red)"></i>Your team (you are 1)</span><span><i style="background:#1b2230"></i>Defense</span><span>Bigger circles are big men</span></div>
+  <p class="hint" style="text-align:left">Keyboard: 2 to 5 pass, D drive, S shoot, Enter for next.</p>
+</section>
+</main>
+
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const RIM = [250, 52];
+const READ_MS = 4000, ANIM_MS = 1800, DAILY_N = 10;
+
+// Start formations
+const S_TOP = {o:[[250,385],[75,255],[425,255],[38,52],[320,62]], d:[[250,342],[100,233],[400,233],[66,70],[300,75]]};
+const S_PNR = {o:[[238,392],[75,255],[425,255],[38,52],[288,348]], d:[[238,352],[100,233],[400,233],[66,70],[282,306]]};
+const S_BIGL = {o:[[250,385],[75,255],[425,255],[38,52],[182,62]], d:[[250,342],[100,233],[400,233],[66,70],[202,75]]};
+const S_BREAK = {o:[[250,465],[120,478],[400,460],[330,480],[220,482]], d:[[250,262],[160,482],[425,482],[300,482],[195,482]]};
+
+// Possessions. o and d are [PG, 2, 3, 4, 5] and five defenders. Options: p1..p4 pass, drive, shoot.
+const T = [
+ {call:'High pick and roll', cov:'Drop coverage', s:S_PNR,
+  e:{o:[[300,262],[75,250],[425,250],[38,52],[262,150]], d:[[268,318],[98,228],[402,228],[66,70],[284,178]]},
+  best:'shoot', ok:[], why:'Their big dropped into the paint to wall off the roll. That leaves the pull-up jumper wide open. Take what the drop gives you.',
+  no:{drive:'Driving runs you straight into the big sitting in the paint.', p4:'The roller is sealed off by the dropping big.'}},
+ {call:'High pick and roll', cov:'Blitz, two on the ball', s:S_PNR,
+  e:{o:[[336,304],[75,250],[440,215],[38,52],[252,205]], d:[[308,300],[98,228],[424,192],[130,112],[350,274]]},
+  best:'p4', ok:[], why:'Both defenders jumped you. That makes it four on three behind the trap, and your screener is open on the short roll. Get the ball out fast.',
+  no:{drive:'Driving into a double team is a turnover.', shoot:'Shooting over two defenders is a bad shot.'}},
+ {call:'High pick and roll', cov:'Switch, their center is on you', s:S_PNR,
+  e:{o:[[292,308],[75,250],[425,250],[38,52],[265,172]], d:[[272,144],[98,228],[402,228],[66,70],[292,252]]},
+  best:'drive', ok:['p4','shoot'], why:'They switched, so a slow center is guarding you out on the floor. Attack him off the dribble before help can come.',
+  okw:{p4:'Posting up the small defender works too, but it is slower than beating the big right now.', shoot:'A jumper over the big is fine, but you can get all the way to the rim.'}},
+ {call:'Drive from the right wing', cov:'Help from the corner',
+  s:{o:[[372,300],[75,255],[465,55],[38,52],[185,62]], d:[[355,265],[100,233],[440,72],[66,70],[205,78]]},
+  e:{o:[[325,140],[75,250],[465,55],[38,52],[185,62]], d:[[350,186],[98,228],[308,102],[66,70],[205,78]]},
+  best:'p2', ok:[], why:'The corner defender came over to stop your drive. Whoever helps leaves someone open, and here it is the shooter in that corner.',
+  no:{drive:'The help defender is waiting at the rim.', shoot:'The help defender is right in your face.'}},
+ {call:'Drive from the top', cov:'The wing defender digs in', s:S_TOP,
+  e:{o:[[285,195],[75,250],[434,262],[38,52],[320,62]], d:[[262,240],[98,228],[330,205],[66,70],[300,75]]},
+  best:'p2', ok:[], why:'The right wing defender stepped in to slow you down. Kick it straight back out to the wing that was left alone.',
+  no:{drive:'The dig plus the big at the rim takes the layup away.'}},
+ {call:'Drive from the top', cov:'Their big steps up', s:S_BIGL,
+  e:{o:[[302,135],[75,250],[425,250],[38,52],[182,62]], d:[[322,188],[98,228],[402,228],[66,70],[275,102]]},
+  best:'p4', ok:[], why:'Their big left your big to stop the layup. Drop it off to your big at the rim for an easy two.',
+  no:{drive:'Their big is standing right in front of the rim.', shoot:'The shot is contested by their big.'}},
+ {call:'High pick and pop', cov:'Everyone stays home', s:S_PNR,
+  e:{o:[[230,135],[75,250],[425,250],[38,52],[340,322]], d:[[208,190],[98,228],[402,228],[66,70],[325,298]]},
+  best:'drive', ok:['shoot'], why:'Nobody helped and their big followed yours out to the three-point line. The lane is empty, so finish it yourself.',
+  okw:{shoot:'A floater is fine, but nobody is stopping the layup.'}},
+ {call:'Zone offense', cov:'2-3 zone, top defenders pinch the ball',
+  s:{o:[[250,395],[95,262],[405,262],[115,42],[335,62]], d:[[190,252],[310,252],[112,135],[388,135],[250,88]]},
+  e:{o:[[250,335],[80,238],[420,238],[132,40],[250,188]], d:[[214,292],[286,292],[112,205],[388,205],[205,72]]},
+  best:'p4', ok:[], why:'Both top defenders stepped up to you, so the middle of the zone is empty. Hit your big at the free-throw line.',
+  no:{shoot:'Two defenders are on you.', drive:'You would be driving into two defenders with the zone behind them.'}},
+ {call:'Zone offense, ball on the right', cov:'2-3 zone shifted to the ball',
+  s:{o:[[300,345],[88,255],[460,75],[175,60],[318,72]], d:[[205,262],[300,280],[120,135],[388,135],[250,88]]},
+  e:{o:[[412,248],[80,240],[462,68],[185,58],[312,72]], d:[[302,262],[382,220],[178,108],[438,112],[278,82]]},
+  best:'p1', ok:[], why:'The whole zone slid toward the ball. One long skip pass to the far wing beats it before it can shift back.',
+  no:{shoot:'The zone has a defender right on you.'}},
+ {call:'Swing to the right wing', cov:'Overplay on the wing',
+  s:{o:[[250,365],[78,255],[420,235],[38,52],[185,68]], d:[[250,325],[102,232],[398,222],[66,70],[205,82]]},
+  e:{o:[[250,345],[78,250],[305,80],[38,52],[185,68]], d:[[250,305],[100,228],[386,216],[66,70],[208,84]]},
+  best:'p2', ok:[], why:'The wing defender was overplaying the easy pass, so your teammate cut behind them to the rim. Hit the backdoor cut.',
+  no:{shoot:'Your defender is right on you.'}},
+ {call:'High pick and roll', cov:'Your defender goes under the screen', s:S_PNR,
+  e:{o:[[288,302],[75,250],[425,250],[38,52],[272,334]], d:[[302,230],[98,228],[402,228],[66,70],[250,240]]},
+  best:'shoot', ok:[], why:'Your defender went under the screen. When they go under, you shoot. That is an open three.',
+  no:{drive:'Both defenders are sitting below the screen, so the drive runs into a crowd.'}},
+ {call:'Fast break, two on one', cov:'The lone defender takes you', s:S_BREAK,
+  e:{o:[[240,222],[140,395],[372,138],[330,415],[230,440]], d:[[244,180],[158,378],[398,405],[318,398],[242,425]]},
+  best:'p2', ok:[], why:'The only defender back stepped up to stop you. Give it to your teammate on the wing for the layup.',
+  no:{drive:'The defender is set right in front of you.', shoot:'Pulling up with a teammate open at the rim wastes the break.'}},
+ {call:'Fast break, two on one', cov:'The lone defender stays with the wing', s:S_BREAK,
+  e:{o:[[240,222],[140,395],[372,138],[330,415],[230,440]], d:[[322,158],[158,378],[398,405],[318,398],[242,425]]},
+  best:'drive', ok:[], why:'The defender stayed with your wing. Nobody is between you and the rim, so take it all the way.',
+  no:{p2:'The defender is sitting in that passing lane.', shoot:'Settling for a jumper on an open lane gives away an easy layup.'}},
+ {call:'High pick and roll', cov:'Hard show, weak side helps the roller', s:S_PNR,
+  e:{o:[[310,304],[78,250],[425,250],[38,52],[262,140]], d:[[284,324],[100,228],[402,228],[238,122],[334,278]]},
+  best:'p3', ok:[], why:'Their big jumped out at you and the weak-side corner defender slid over to stop the roller. The far corner is open. Make the skip pass.',
+  no:{p4:'The weak-side defender is waiting for the roller.', shoot:'Their big is right up on you.', drive:'Their big and your own defender are both on you.'}}
+ ,{call:'High pick and roll', cov:'Hard show, nobody picks up the roller', s:S_PNR,
+  e:{o:[[312,304],[78,250],[425,250],[38,52],[258,135]], d:[[285,324],[100,228],[402,228],[66,70],[336,278]]},
+  best:'p4', ok:[], why:'Their big jumped out at you and nobody slid over to pick up your roller. Throw it ahead to the rim.',
+  no:{shoot:'Their big is right up on you.', drive:'Two defenders are on you.', p3:'The corner defender stayed home, which is exactly why the roller is open.'}},
+ {call:'Drive from the right wing', cov:'Help from the far corner',
+  s:{o:[[372,300],[75,255],[465,55],[38,52],[230,345]], d:[[355,265],[100,233],[440,72],[66,70],[230,305]]},
+  e:{o:[[322,140],[75,250],[465,55],[38,52],[230,340]], d:[[348,186],[98,228],[440,72],[290,98],[228,300]]},
+  best:'p3', ok:[], why:'The defender in the far corner rotated across to protect the rim. That leaves the far corner shooter open, so make the skip pass.',
+  no:{p2:'The near corner defender stayed home on the shooter.', drive:'The help defender is waiting at the rim.'}},
+ {call:'Drive from the right wing', cov:'Help from the middle of the floor',
+  s:{o:[[390,270],[180,330],[465,55],[38,52],[182,62]], d:[[372,240],[195,295],[440,72],[66,70],[202,75]]},
+  e:{o:[[325,190],[165,325],[465,55],[38,52],[182,62]], d:[[352,232],[268,205],[440,72],[66,70],[202,75]]},
+  best:'p1', ok:[], why:'The defender guarding your shooter up top sank into the middle to stop your drive. Kick it back out to the open shooter.',
+  no:{drive:'The help defender has stepped into your path.'}},
+ {call:'Post entry from the wing', cov:'Fronting the post with no help behind',
+  s:{o:[[390,270],[75,255],[250,370],[38,52],[330,110]], d:[[372,240],[100,233],[250,330],[66,70],[318,128]]},
+  e:{o:[[400,255],[75,250],[250,360],[38,52],[318,82]], d:[[382,228],[98,228],[250,322],[66,70],[345,112]]},
+  best:'p4', ok:[], why:'Their big is standing in front of your big and nobody is behind them. Lob it over the top for a layup.',
+  no:{shoot:'Your defender is right on you.'}},
+ {call:'Ball at the top', cov:'Your defender sags off you', s:S_TOP,
+  e:{o:[[250,320],[75,250],[425,250],[38,52],[320,62]], d:[[250,225],[98,228],[402,228],[66,70],[300,75]]},
+  best:'shoot', ok:[], why:'Your defender backed way off to take away the drive. That is an invitation to shoot the open three.',
+  no:{drive:'Your defender is waiting in the lane with help right behind.'}},
+ {call:'Ball at the top', cov:'Tight pressure with nobody behind',
+  s:{o:[[250,385],[75,255],[425,255],[38,52],[465,55]], d:[[250,342],[100,233],[400,233],[66,70],[440,72]]},
+  e:{o:[[250,330],[75,250],[425,250],[38,52],[465,55]], d:[[250,306],[98,228],[402,228],[66,70],[440,72]]},
+  best:'drive', ok:[], why:'Your defender is pressed right up on you and their big followed yours out to the corner. Nobody is guarding the rim, so blow by.',
+  no:{shoot:'Your defender is right in your face.'}},
+ {call:'Zone offense', cov:'1-3-1 zone, baseline defender on the far side',
+  s:{o:[[250,395],[95,262],[405,262],[38,60],[465,60]], d:[[250,320],[110,215],[250,190],[390,215],[250,90]]},
+  e:{o:[[330,300],[95,250],[425,245],[38,60],[465,60]], d:[[330,264],[125,225],[270,180],[400,215],[85,76]]},
+  best:'p4', ok:[], why:'In a 1-3-1 the baseline defender has to cover both corners. They are on the far side, so the near corner is open.',
+  no:{shoot:'The top of the zone is right on you.'}},
+ {call:'Bringing it up the right side', cov:'Trap at half court',
+  s:{o:[[390,470],[90,330],[450,300],[60,120],[300,150]], d:[[380,425],[110,300],[430,280],[90,130],[290,170]]},
+  e:{o:[[430,442],[90,330],[460,300],[60,120],[280,300]], d:[[405,420],[118,312],[448,410],[110,140],[445,320]]},
+  best:'p4', ok:[], why:'They trapped you near half court. The middle of the floor is empty behind the trap, so hit your big flashing to the middle and attack four on three.',
+  no:{p2:'A sideline pass out of a trap is easy to steal, and their big rotated over to it.', drive:'Two defenders have you pinned against the sideline.', shoot:'You are still at half court.'}},
+ {call:'Fast break, three on two', cov:'Back defender takes the left wing',
+  s:{o:[[250,462],[100,472],[400,472],[330,482],[220,482]], d:[[250,250],[250,110],[425,482],[300,482],[195,482]]},
+  e:{o:[[250,252],[110,140],[390,140],[330,410],[220,430]], d:[[250,212],[150,122],[395,420],[318,392],[232,412]]},
+  best:'p2', ok:[], why:'The top defender stopped you and the back defender went to your left wing. Your right wing is open for a layup.',
+  no:{p1:'The back defender went right to that wing.', drive:'The top defender is set in front of you.'}},
+ {call:'High pick and pop', cov:'Their big helps on your drive', s:S_PNR,
+  e:{o:[[285,178],[75,250],[425,250],[38,52],[345,320]], d:[[262,232],[98,228],[402,228],[66,70],[282,140]]},
+  best:'p4', ok:[], why:'Their big stayed back to stop your drive, so your screener popped out wide open. Kick it back to the shooter.',
+  no:{drive:'Their big is waiting for you at the rim.', shoot:'Their big is right in front of you.'}},
+ {call:'Flare screen for your shooter', cov:'Defender gets caught on the screen',
+  s:{o:[[330,330],[220,240],[425,255],[38,52],[170,240]], d:[[318,295],[235,225],[402,232],[66,70],[180,215]]},
+  e:{o:[[330,330],[80,265],[425,255],[38,52],[165,245]], d:[[318,295],[190,232],[402,232],[66,70],[182,215]]},
+  best:'p1', ok:[], why:'Your shooter\u2019s defender got caught on the screen. Throw it out to the open shooter on the wing.',
+  no:{p4:'Their big is right there with your screener.'}},
+ {call:'High pick and roll', cov:'Hard show, weak-side wing helps the roller', s:S_PNR,
+  e:{o:[[310,304],[78,250],[425,250],[38,52],[262,140]], d:[[284,324],[215,150],[402,228],[66,70],[334,278]]},
+  best:'p1', ok:[], why:'The weak-side wing defender dropped down to stop your roller. That leaves the wing open, and it is a shorter pass than the corner.',
+  no:{p4:'The wing defender dropped down to take the roller.', p3:'The corner defender stayed home.'}},
+ {call:'Ball on the right wing', cov:'The far-side defender watches the ball',
+  s:{o:[[395,250],[80,240],[465,55],[38,52],[320,70]], d:[[378,222],[125,200],[440,72],[66,70],[300,80]]},
+  e:{o:[[400,255],[205,88],[465,55],[38,52],[320,70]], d:[[382,228],[145,195],[440,72],[66,70],[300,80]]},
+  best:'p1', ok:[], why:'The defender on your far wing turned to watch the ball and lost their player, who cut to the rim. Hit the cutter.',
+  no:{shoot:'Your defender is right on you.'}},
+ {call:'Zone offense, ball on the right', cov:'2-3 zone, the low defender steps out',
+  s:{o:[[300,345],[88,255],[430,240],[175,60],[318,110]], d:[[205,262],[300,280],[120,135],[388,135],[250,88]]},
+  e:{o:[[330,300],[88,250],[440,215],[175,60],[395,70]], d:[[130,235],[300,265],[150,110],[420,190],[270,85]]},
+  best:'p4', ok:[], why:'The low defender on the right stepped out to guard your wing. That opens the short corner along the baseline, where your big is waiting.',
+  no:{p2:'The low defender stepped out to that wing.', shoot:'The top of the zone is right on you.'}}
+
+];
+
+// Coaching adjustments: options where the geometry alone undersells or oversells the choice
+[[0, {drive: 45, p4: 30}, {drive: 'You might get a floater off, but the big is waiting in the paint for exactly that.', p4: 'A lob over the drop big is possible but risky.'}],
+ [1, {p3: 45, drive: 8, shoot: 12}, {p3: 'A skip over the trap can work, but it is a long, slow pass and the low man is close.'}],
+ [2, {p4: 70, shoot: 55}],
+ [6, {shoot: 70}],
+ [7, {p3: 60}, {p3: 'The baseline behind the zone is a decent look too, but the center can still get there.'}],
+ [13, {p1: 55}, {p1: 'Hitting the wing is fine, but it takes one more pass to find the open corner and the defense gets time to recover.'}],
+ [17, {p2: 45}, {p2: 'Swinging it up top gives a better angle to feed the post later, but the lob is open right now.'}],
+ [10, {p4: 45}, {p4: 'Your screener is open, but handing it back gives up your own open three.'}],
+ [11, {drive: 20}],
+ [12, {shoot: 45}],
+ [16, {drive: 30}],
+ [18, {drive: 25}],
+ [22, {drive: 20}],
+ [23, {drive: 25}],
+ [25, {p4: 30}]
+].forEach(([i, sc, nt]) => { T[i].sc = sc; if (nt) T[i].no = Object.assign({}, T[i].no, nt); });
+
+const OPT_NAME = {p1:'the pass to 2',p2:'the pass to 3',p3:'the pass to 4',p4:'the pass to 5',drive:'the drive',shoot:'the shot'};
+const BAD = {pass:'That teammate is covered, and the defender is close enough to jump the pass.', drive:'The lane is crowded. Driving here gets you stripped or blocked.', shoot:'That is a contested shot with a better option on the floor.'};
+
+// Seeded random
+const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rng32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => dayKey(new Date());
+const dayNum = k => { const [y, m, d] = k.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 28)) / 864e5) + 1; };
+const yesterday = k => { const [y, m, d] = k.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
+
+function dailySet(k) {
+  const r = rng32(hashStr('floor-general:' + k));
+  const idx = T.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.slice(0, DAILY_N).map(i => ({t: i, m: r() < 0.5}));
+}
+
+// Storage
+let store = {days: {}, streak: 0, last: null, pBest: 0};
+try { const s = JSON.parse(localStorage.getItem('fg:v1')); if (s && s.days) store = Object.assign(store, s); } catch (e) {}
+const save = () => { try { localStorage.setItem('fg:v1', JSON.stringify(store)); } catch (e) {} };
+
+// State
+const st = {mode: 'daily', key: today(), list: [], i: 0, res: [], score: 0, pStreak: 0, phase: 'idle', tok: 0, cur: null, choice: null, t0: 0};
+
+const mir = (p, m) => m ? [500 - p[0], p[1]] : [p[0], p[1]];
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let raf = 0, timer = 0;
+const els = {o: [], d: []};
+
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+function buildPlayers() {
+  const g = $('players'), taps = $('taps');
+  g.textContent = ''; taps.textContent = ''; $('marks').textContent = '';
+  els.o = []; els.d = [];
+  for (let i = 0; i < 5; i++) {
+    const big = i >= 3, r = big ? 17 : 14;
+    const dg = el('g', {}, g);
+    el('ellipse', {cx: 2, cy: 4, rx: r, ry: r * .55, fill: '#000', opacity: .18}, dg);
+    el('circle', {r, fill: '#1b2230', stroke: '#0a0d13', 'stroke-width': 2}, dg);
+    el('circle', {r: r - 5, fill: 'none', stroke: '#3a4458', 'stroke-width': 1.5}, dg);
+    els.d.push(dg);
+  }
+  for (let i = 0; i < 5; i++) {
+    const big = i >= 3, r = big ? 17 : 14;
+    const og = el('g', {}, g);
+    el('ellipse', {cx: 2, cy: 4, rx: r, ry: r * .55, fill: '#000', opacity: .18}, og);
+    el('circle', {r, fill: i === 0 ? '#fff6e8' : '#ffffff', stroke: '#c8322b', 'stroke-width': i === 0 ? 4 : 3}, og);
+    const tx = el('text', {'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'Barlow Condensed, sans-serif', 'font-weight': 800, 'font-size': big ? 19 : 17, fill: '#c8322b'}, og);
+    tx.textContent = i + 1;
+    els.o.push(og);
+    if (i > 0) {
+      const t = el('circle', {r: 36, fill: 'transparent', role: 'button', tabindex: 0, 'aria-label': 'Pass to ' + (i + 1), style: 'cursor:pointer'}, taps);
+      t.dataset.opt = 'p' + i;
+      t.addEventListener('pointerdown', e => { e.preventDefault(); choose('p' + i); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose('p' + i); } });
+    }
+  }
+}
+
+function place(pos, keepBall) {
+  for (let i = 0; i < 5; i++) {
+    els.o[i].setAttribute('transform', `translate(${pos.o[i][0]} ${pos.o[i][1]})`);
+    els.d[i].setAttribute('transform', `translate(${pos.d[i][0]} ${pos.d[i][1]})`);
+    if (i > 0) { const t = $('taps').children[i - 1]; t.setAttribute('cx', pos.o[i][0]); t.setAttribute('cy', pos.o[i][1]); }
+  }
+  if (!keepBall) setBall(pos.o[0][0] + 11, pos.o[0][1] - 9);
+}
+function setBall(x, y) { const b = $('ball'); b.setAttribute('cx', x); b.setAttribute('cy', y); }
+
+function posAt(c, t) {
+  const k = ease(t), f = (a, b) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+  return {o: c.s.o.map((p, i) => f(p, c.e.o[i])), d: c.s.d.map((p, i) => f(p, c.e.d[i]))};
+}
+
+function curPoss() {
+  const it = st.list[st.i], tp = T[it.t], m = it.m;
+  const mm = a => a.map(p => mir(p, m));
+  return {tp, s: {o: mm(tp.s.o), d: mm(tp.s.d)}, e: {o: mm(tp.e.o), d: mm(tp.e.d)}};
+}
+
+function hud() {
+  const it = st.list[st.i];
+  $('call').textContent = it ? T[it.t].call : (st.mode === 'daily' ? "Today's ten possessions" : 'Practice');
+  if (st.mode === 'daily') {
+    $('meta').textContent = `Daily #${dayNum(st.key)} · Possession ${Math.min(st.i + 1, DAILY_N)} of ${DAILY_N}`;
+    $('score').innerHTML = `${st.score}<small>points</small>`;
+  } else {
+    $('meta').textContent = `Practice · Good-read streak record ${store.pBest}`;
+    $('score').innerHTML = `${st.pStreak}<small>streak</small>`;
+  }
+}
+
+function setActs(on) { $('bDrive').disabled = !on; $('bShoot').disabled = !on; }
+
+function play() {
+  cancelAnimationFrame(raf); clearTimeout(timer);
+  $('ov').hidden = true; $('fb').hidden = true;
+  st.tok++; st.cur = curPoss(); st.choice = null;
+  buildPlayers(); place({o: st.cur.s.o, d: st.cur.s.d});
+  hud(); setActs(false);
+  st.phase = 'anim';
+  $('clock').style.width = '0';
+  const t0 = performance.now(), dur = reduce ? 1 : ANIM_MS;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur);
+    place(posAt(st.cur, t));
+    if (t < 1) raf = requestAnimationFrame(step); else startRead();
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function startRead() {
+  st.phase = 'read'; st.t0 = performance.now(); setActs(true);
+  const cue = $('cue'); cue.classList.add('on'); setTimeout(() => cue.classList.remove('on'), 700);
+  const tick = now => {
+    if (st.phase !== 'read') return;
+    const left = Math.max(0, 1 - (now - st.t0) / READ_MS);
+    $('clock').style.width = (left * 100) + '%';
+    if (left <= 0) { choose('time'); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+// ---- Option analysis: every option gets its own score from the floor geometry, with coaching overrides per play
+const FT = u => u / 10;
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1; let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; const tc = Math.max(0, Math.min(1, t)); return {d: Math.hypot(p[0] - a[0] - tc * dx, p[1] - a[1] - tc * dy), t}; };
+const isThree = p => (p[1] < 141.5 && Math.abs(p[0] - 250) > 220) || dist(p, RIM) > 237.5;
+const spotOf = p => dist(p, RIM) < 100 ? 'at the rim' : (p[1] < 142 && Math.abs(p[0] - 250) > 190) ? 'in the corner' : isThree(p) ? 'behind the arc' : p[1] > 400 ? 'trailing the play' : 'inside the arc';
+const OPTS = ['p1', 'p2', 'p3', 'p4', 'drive', 'shoot'];
+const LABEL = {p1: 'Pass to 2', p2: 'Pass to 3', p3: 'Pass to 4', p4: 'Pass to 5', drive: 'Drive', shoot: 'Shoot'};
+const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+
+function analyze(cur) {
+  const o = cur.e.o, d = cur.e.d, pg = o[0], tp = cur.tp, out = {};
+  for (let j = 1; j <= 4; j++) {
+    const r = o[j], open = Math.min(...d.map(q => dist(q, r))), len = dist(pg, r);
+    let lane = 99;
+    for (const q of d) { const s = segDist(q, pg, r); if (s.t > .1 && s.t < .75) lane = Math.min(lane, s.d); }
+    const rim = dist(r, RIM) < 100, three = isThree(r), of = FT(open);
+    let v = of >= 12 ? 78 : of >= 8 ? 62 : of >= 5 ? 45 : of >= 3 ? 30 : 18;
+    if (rim && of >= 8) v += 10;
+    if (r[1] > 400) v -= 12;
+    const lanePen = FT(lane) < 2.5; if (lanePen) v -= 15;
+    const long = FT(len) > 34; if (long) v -= 8;
+    let txt = of >= 12 ? `open ${spotOf(r)} with about ${Math.round(of)} feet of space` : of >= 8 ? `open ${spotOf(r)}, but a defender is about ${Math.round(of)} feet away` : of >= 5 ? `${spotOf(r)} with a defender about ${Math.round(of)} feet away` : `covered ${spotOf(r)}, defender within ${Math.max(1, Math.round(of))} feet`;
+    if (lanePen && 'p' + j !== tp.best) txt += ', and a defender is in the passing lane';
+    else if (long) txt += ', on a long throw';
+    out['p' + j] = {v, txt: `${j + 1} is ${txt}.`};
+  }
+  { // drive
+    let block = 0;
+    for (const q of d) { const s = segDist(q, pg, RIM); if ((s.t > .05 && s.t < 1 && s.d < 55) || dist(q, RIM) < 75) block++; }
+    const v = block === 0 ? 82 : block === 1 ? 38 : 12;
+    out.drive = {v, txt: block === 0 ? 'The lane to the rim is clear.' : block === 1 ? 'One defender is between you and the rim.' : `${block} defenders are between you and the rim.`};
+  }
+  { // shot
+    const sd = FT(dist(pg, RIM)), c = FT(Math.min(...d.map(q => dist(q, pg)))), three = isThree(pg);
+    const kind = sd < 7 ? 'layup' : sd < 15 ? 'floater' : three ? (sd > 27 ? 'deep three' : 'three') : 'mid-range jumper';
+    let base = kind === 'layup' ? 75 : kind === 'floater' ? 42 : kind === 'three' ? 62 : kind === 'deep three' ? 35 : 55;
+    const m = c >= 8 ? 1 : c >= 6 ? .85 : c >= 4 ? .55 : .28;
+    const v = base * m;
+    const ct = c >= 8 ? 'open' : c >= 6 ? 'lightly contested' : c >= 4 ? 'contested' : 'heavily contested';
+    out.shoot = {v, txt: `That is a ${ct} ${kind} from about ${Math.round(sd)} feet, with the closest defender about ${Math.max(1, Math.round(c))} feet away.`};
+  }
+  // coaching overrides from the play, then the best read is pinned to 100
+  const sc = tp.sc || {};
+  for (const k of OPTS) { out[k].v = clamp(k in sc ? sc[k] : out[k].v); out[k].note = (tp.no && tp.no[k]) || (tp.okw && tp.okw[k]) || ''; }
+  out[tp.best].v = 100;
+  for (const k of OPTS) if (k !== tp.best && out[k].v >= 100) out[k].v = 90;
+  return out;
+}
+const tier = s => s >= 90 ? 'b' : s >= 65 ? 'g' : s >= 40 ? 'o' : s >= 15 ? 'p' : 'x';
+const TIER = {b: 'Best read', g: 'Good read', o: 'Okay', p: 'Poor', x: 'Bad read'};
+const TCOL = {b: '#22c46b', g: '#8ccf3f', o: '#f0b429', p: '#f07b2a', x: '#ff4d42'};
+
+function choose(opt) {
+  if (st.phase !== 'read') return;
+  st.phase = 'resolve'; cancelAnimationFrame(raf); setActs(false);
+  const left = opt === 'time' ? 0 : Math.max(0, 1 - (performance.now() - st.t0) / READ_MS);
+  const an = analyze(st.cur);
+  const s = opt === 'time' ? 0 : an[opt].v;
+  const pts = s + Math.round(50 * left * s / 100);
+  st.choice = {opt, s, pts, an};
+  const tok = st.tok;
+  animateResult(opt, () => { if (tok === st.tok && st.phase === 'resolve') feedback(opt, s, pts, an); });
+}
+
+function animateResult(opt, done) {
+  const e = st.cur.e, pg = e.o[0];
+  let from = [pg[0] + 11, pg[1] - 9], to = null, moveP = false;
+  if (opt[0] === 'p') { const j = +opt[1]; to = [e.o[j][0] + 10, e.o[j][1] - 9]; }
+  else if (opt === 'drive') { to = [RIM[0], RIM[1] + 30]; moveP = true; }
+  else if (opt === 'shoot') { to = RIM.slice(); }
+  if (!to || reduce) { done(); return; }
+  const dur = opt === 'shoot' ? 650 : opt === 'drive' ? 450 : 380, t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur), k = ease(t);
+    let x = lerp(from[0], to[0], k), y = lerp(from[1], to[1], k);
+    if (opt === 'shoot') y -= Math.sin(Math.PI * t) * 60;
+    if (moveP) { const px = lerp(pg[0], to[0], k), py = lerp(pg[1], to[1] + 10, k); els.o[0].setAttribute('transform', `translate(${px} ${py})`); x = px + 11; y = py - 9; }
+    setBall(x, y);
+    if (t < 1) raf = requestAnimationFrame(step); else setTimeout(done, 150);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function optPoint(opt) {
+  const e = st.cur.e;
+  if (opt[0] === 'p') return e.o[+opt[1]];
+  if (opt === 'drive') return [RIM[0], RIM[1] + 14];
+  return e.o[0];
+}
+
+function mark(opt, color, dashed) {
+  const mk = $('marks'), pg = st.cur.e.o[0], p = optPoint(opt);
+  if (opt === 'shoot') { el('circle', {cx: p[0], cy: p[1], r: 27, fill: 'none', stroke: color, 'stroke-width': 4}, mk); return; }
+  el('line', {x1: pg[0], y1: pg[1], x2: p[0], y2: p[1], stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': dashed ? '2 9' : 'none'}, mk);
+  el('circle', {cx: p[0], cy: p[1], r: opt === 'drive' ? 16 : 25, fill: 'none', stroke: color, 'stroke-width': 4}, mk);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function feedback(opt, s, pts, an) {
+  const tp = st.cur.tp, g = opt === 'time' ? 'x' : tier(s);
+  place({o: st.cur.e.o, d: st.cur.e.d});
+  if (opt[0] === 'p') { const r = st.cur.e.o[+opt[1]]; setBall(r[0] + 10, r[1] - 9); }
+  else if (opt === 'shoot') setBall(RIM[0], RIM[1]);
+  if (opt !== 'time' && opt !== tp.best) mark(opt, TCOL[g], true);
+  mark(tp.best, '#22c46b', false);
+
+  const fb = $('fb'); fb.className = 'fb ' + g; fb.hidden = false;
+  $('vT').textContent = opt === 'time' ? 'Too slow' : TIER[g];
+  $('vP').textContent = '+' + pts;
+  $('cov').textContent = 'Defense: ' + tp.cov;
+  let html = '';
+  if (opt === 'time') html += `<p class="you">You held the ball too long and the window closed.</p>`;
+  else if (opt !== tp.best) html += `<p class="you"><b>${esc(LABEL[opt])}, ${s} of 100.</b> ${esc(an[opt].txt)} ${esc(an[opt].note)}</p>`;
+  html += `<p>${opt === tp.best ? '' : '<b>Best: ' + esc(OPT_NAME[tp.best]) + '.</b> '}${esc(tp.why)}</p>`;
+  const rows = OPTS.slice().sort((a, b) => an[b].v - an[a].v).map(k => {
+    const t = tier(an[k].v);
+    return `<li class="${k === opt ? 'me' : ''}"><span class="ol">${esc(LABEL[k])}${k === opt ? ' (you)' : ''}</span><span class="bar"><i style="width:${an[k].v}%;background:${TCOL[t]}"></i></span><span class="os">${an[k].v}</span><span class="od">${esc(an[k].txt)}</span></li>`;
+  }).join('');
+  html += `<details id="allopt"${st.openAll ? ' open' : ''}><summary>Every option, scored</summary><ul class="opts">${rows}</ul></details>`;
+  $('why').innerHTML = html;
+  $('allopt').addEventListener('toggle', e => { st.openAll = e.target.open; });
+
+  if (st.mode === 'daily') {
+    st.res.push(s); st.score += pts;
+    store.days[st.key] = {res: st.res.slice(), score: st.score, done: st.res.length >= DAILY_N};
+    if (st.res.length >= DAILY_N) finishDaily();
+    save();
+    $('next').textContent = st.res.length >= DAILY_N ? 'See your result' : 'Next possession';
+  } else {
+    st.pStreak = s >= 65 ? st.pStreak + 1 : 0;
+    if (st.pStreak > store.pBest) { store.pBest = st.pStreak; save(); }
+    $('next').textContent = 'Next possession';
+  }
+  hud();
+  st.phase = 'feedback';
+  fb.scrollIntoView({block: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
+}
+
+function finishDaily() {
+  if (store.last === st.key) return;
+  store.streak = store.last === yesterday(st.key) ? store.streak + 1 : 1;
+  store.last = st.key;
+}
+
+function next() {
+  if (st.phase !== 'feedback') return;
+  if (st.mode === 'daily') {
+    if (st.res.length >= DAILY_N) { showDone(); return; }
+    st.i = st.res.length;
+  } else {
+    st.list.push(randItem()); st.i++;
+  }
+  play();
+}
+
+function randItem() {
+  const prev = st.list[st.i];
+  let t; do { t = Math.floor(Math.random() * T.length); } while (prev && t === prev.t);
+  return {t, m: Math.random() < 0.5};
+}
+
+const OLD = {b: 100, o: 50, x: 0};
+const num = r => typeof r === 'number' ? r : (OLD[r] ?? 0);
+const sqOf = r => { const t = tier(num(r)); return {b: '🟩', g: '🟦', o: '🟨', p: '🟧', x: '🟥'}[t]; };
+function shareText() {
+  const d = store.days[st.key];
+  return `Floor General #${dayNum(st.key)} ${d.score}/${DAILY_N * 150}\n${d.res.map(sqOf).join('')}\nStreak ${store.streak}\nbash259.github.io/floor-general`;
+}
+
+function overlay(o) {
+  $('ovT').textContent = o.t; $('ovP').textContent = o.p;
+  $('ovBig').hidden = !o.big; $('ovBig').textContent = o.big || '';
+  $('ovSq').hidden = !o.sq; $('ovSq').textContent = o.sq || '';
+  $('ovGo').hidden = !o.go; $('ovGo').textContent = o.go || '';
+  $('ovCopy').hidden = !o.copy; $('ovPrac').hidden = !o.prac;
+  $('copied').textContent = '';
+  $('ov').hidden = false; $('fb').hidden = true; setActs(false);
+}
+
+function showDone() {
+  st.phase = 'done';
+  const d = store.days[st.key], best = d.res.filter(r => num(r) >= 90).length;
+  st.list = []; hud();
+  $('call').textContent = 'Daily complete';
+  $('meta').textContent = `Daily #${dayNum(st.key)} · Streak ${store.streak} ${store.streak === 1 ? 'day' : 'days'}`;
+  $('score').innerHTML = `${d.score}<small>points</small>`;
+  overlay({t: `Daily #${dayNum(st.key)} done`, p: `${best} of ${DAILY_N} best reads. A new set of possessions comes tomorrow.`, big: `${d.score}`, sq: d.res.map(sqOf).join(''), copy: true, prac: true});
+  clearCourt();
+}
+
+function clearCourt() { $('players').textContent = ''; $('taps').textContent = ''; $('marks').textContent = ''; setBall(-50, -50); $('clock').style.width = '0'; }
+
+function startDaily() {
+  st.tok++;
+  st.mode = 'daily'; st.key = today(); st.list = dailySet(st.key);
+  const d = store.days[st.key];
+  st.res = d ? d.res.slice() : []; st.score = d ? d.score : 0; st.i = st.res.length;
+  tabs();
+  if (st.res.length >= DAILY_N) { showDone(); return; }
+  hud(); clearCourt(); st.phase = 'idle';
+  overlay(st.res.length ? {t: 'Pick up where you left off', p: `Possession ${st.i + 1} of ${DAILY_N} is next.`, go: 'Keep going'}
+    : {t: `Daily #${dayNum(st.key)}`, p: 'Ten possessions, the same for everyone today. Watch the defense react, then pass, drive or shoot.', go: 'Start'});
+}
+
+function startPractice() {
+  st.tok++;
+  st.mode = 'practice'; st.list = []; st.i = 0; st.pStreak = 0; st.list.push(randItem());
+  tabs(); hud(); clearCourt(); st.phase = 'idle';
+  overlay({t: 'Practice', p: 'Unlimited possessions in random order. Build a streak of good reads, 65 or better.', go: 'Start'});
+}
+
+function tabs() { $('tDaily').setAttribute('aria-pressed', st.mode === 'daily'); $('tPrac').setAttribute('aria-pressed', st.mode === 'practice'); }
+
+$('ovGo').addEventListener('click', () => { if (st.phase === 'idle') play(); });
+$('ovPrac').addEventListener('click', startPractice);
+$('ovCopy').addEventListener('click', async () => {
+  const txt = shareText();
+  try { await navigator.clipboard.writeText(txt); $('copied').textContent = 'Copied. Paste it anywhere.'; }
+  catch (e) { $('copied').textContent = txt.replace(/\n/g, '  '); }
+});
+$('tDaily').addEventListener('click', () => { cancelAnimationFrame(raf); startDaily(); });
+$('tPrac').addEventListener('click', () => { cancelAnimationFrame(raf); startPractice(); });
+$('bDrive').addEventListener('click', () => choose('drive'));
+$('bShoot').addEventListener('click', () => choose('shoot'));
+$('next').addEventListener('click', next);
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('button,[role=button]') && (e.key === 'Enter' || e.key === ' ')) return;
+  const k = e.key.toLowerCase();
+  if (st.phase === 'read') {
+    if ('2345'.includes(k) && k) choose('p' + (+k - 1));
+    else if (k === 'd') choose('drive');
+    else if (k === 's') choose('shoot');
+  } else if (st.phase === 'feedback' && (k === 'enter' || k === ' ')) { e.preventDefault(); next(); }
+  else if (st.phase === 'idle' && k === 'enter') play();
+});
+
+startDaily();
+}
+</script>
+</body>
+</html>
